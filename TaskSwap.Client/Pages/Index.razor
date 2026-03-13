@@ -1,0 +1,125 @@
+﻿@page "/"
+@using TaskSwap.Shared.DTOs
+@using TaskSwap.Client.Services
+@inject ApiService Api
+@inject NavigationManager Navigation
+
+<PageTitle>TaskSwap - Обмен временем</PageTitle>
+
+<div class="hero-section">
+    <h1>Обменивайтесь временем, а не деньгами</h1>
+    <p>Помогите другим — получите время на свои задачи</p>
+    
+    @if (!isAuthenticated)
+    {
+        <a href="/register" class="btn-large">Начать обмен</a>
+    }
+    else
+    {
+        <a href="/createtask" class="btn-large">Создать задачу</a>
+    }
+</div>
+
+<div class="filters-bar">
+    <span>Категории:</span>
+    <button class="filter-btn @(selectedCategory == null ? "active" : "")" @onclick="() => FilterByCategory(null)">Все</button>
+    @foreach (var cat in categories)
+    {
+        <button class="filter-btn @(selectedCategory == (int)cat.Key ? "active" : "")" 
+        @onclick="@(() => FilterByCategory((int)cat.Key))">
+            @cat.Value
+        </button>
+    }
+</div>
+
+@if (loading)
+{
+    <div class="loading">Загрузка...</div>
+}
+else
+{
+    <div class="tasks-container">
+        @foreach (var task in filteredTasks)
+        {
+            <div class="task-card" @onclick="@(() => Navigation.NavigateTo($"/task/{task.Id}"))">
+                <div class="task-header">
+                    <span class="badge @GetCategoryClass(task.CategoryName)">@task.CategoryName</span>
+                    <span class="time-estimate"><i class="fas fa-clock"></i> @task.EstimatedMinutes мин</span>
+                </div>
+                
+                <h3>@task.Title</h3>
+                <p class="task-desc">@task.Description</p>
+                
+                <div class="task-footer">
+                    <div class="author">
+                        <div class="avatar">@(task.CreatorName?.FirstOrDefault() ?? '?')</div>
+                        <span>@task.CreatorName</span>
+                    </div>
+                    <span class="date">@task.CreatedAt.ToString("dd.MM HH:mm")</span>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<TaskDto> tasks = new();
+    private List<TaskDto> filteredTasks = new();
+    private bool loading = true;
+    private bool isAuthenticated = false;
+    private int? selectedCategory = null;
+    
+    private Dictionary<int, string> categories = new()
+    {
+        { 1, "Техника" },
+        { 2, "Обучение" },
+        { 3, "Животные" },
+        { 4, "Дизайн" },
+        { 5, "Переводы" },
+        { 6, "Другое" }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTasks();
+    }
+
+    private async Task LoadTasks()
+    {
+        loading = true;
+        tasks = await Api.GetOpenTasks();
+        FilterTasks();
+        loading = false;
+    }
+
+    private void FilterByCategory(int? categoryId)
+    {
+        selectedCategory = categoryId;
+        FilterTasks();
+    }
+
+    private void FilterTasks()
+    {
+        filteredTasks = selectedCategory == null 
+            ? tasks 
+            : tasks.Where(t => GetCategoryId(t.CategoryName) == selectedCategory).ToList();
+    }
+
+    private int GetCategoryId(string categoryName)
+    {
+        return categories.FirstOrDefault(x => x.Value == categoryName).Key;
+    }
+
+    private string GetCategoryClass(string categoryName)
+    {
+        return categoryName.ToLower() switch
+        {
+            "техника" => "tech",
+            "обучение" => "education",
+            "животные" => "pet",
+            "дизайн" => "design",
+            "переводы" => "translation",
+            _ => "other"
+        };
+    }
+}

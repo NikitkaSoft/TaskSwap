@@ -1,0 +1,77 @@
+﻿@page "/register"
+@using TaskSwap.Shared.DTOs
+@using TaskSwap.Client.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Регистрация - TaskSwap</PageTitle>
+
+<div class="auth-container">
+    <h2>Регистрация в TaskSwap</h2>
+    <p class="subtitle">Получите 60 минут в подарок при регистрации!</p>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <EditForm Model="@registerModel" OnValidSubmit="@HandleRegister">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="form-group">
+            <label for="fullName">Имя пользователя</label>
+            <InputText id="fullName" class="form-control" @bind-Value="registerModel.FullName" />
+            <ValidationMessage For="@(() => registerModel.FullName)" />
+        </div>
+
+        <div class="form-group">
+            <label for="userName">Логин</label>
+            <InputText id="userName" class="form-control" @bind-Value="registerModel.UserName" />
+            <ValidationMessage For="@(() => registerModel.UserName)" />
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email</label>
+            <InputText id="email" class="form-control" @bind-Value="registerModel.Email" />
+            <ValidationMessage For="@(() => registerModel.Email)" />
+        </div>
+
+        <div class="form-group">
+            <label for="password">Пароль</label>
+            <InputText id="password" type="password" class="form-control" @bind-Value="registerModel.Password" />
+            <ValidationMessage For="@(() => registerModel.Password)" />
+        </div>
+
+        <button type="submit" class="btn-primary btn-large" disabled="@loading">
+            @(loading ? "Регистрация..." : "Зарегистрироваться")
+        </button>
+    </EditForm>
+
+    <p class="auth-links">
+        Уже есть аккаунт? <a href="/login">Войти</a>
+    </p>
+</div>
+
+@code {
+    private RegisterDto registerModel = new();
+    private string error = "";
+    private bool loading = false;
+
+    private async Task HandleRegister()
+    {
+        loading = true;
+        error = "";
+
+        if (await Auth.Register(registerModel))
+        {
+            Navigation.NavigateTo("/");
+        }
+        else
+        {
+            error = "Ошибка при регистрации. Возможно, email уже занят.";
+        }
+
+        loading = false;
+    }
+}

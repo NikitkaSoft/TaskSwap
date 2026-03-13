@@ -1,0 +1,70 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@using TaskSwap.Client.Services
+@attribute [Authorize]
+@inject AuthService Auth
+@inject ApiService Api
+@inject NavigationManager Navigation
+
+<div class="page">
+    <div class="sidebar">
+        <Component />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            @if (isAuthenticated)
+            {
+                <span class="balance-display">
+                    <i class="fas fa-coins"></i>
+                    <span id="userBalance">@balance</span> мин
+                </span>
+                <span class="user-name">@userName</span>
+                <button class="btn-logout" @onclick="Logout">
+                    <i class="fas fa-sign-out-alt"></i> Выйти
+                </button>
+            }
+            else
+            {
+                <a href="/login" class="btn-login">Войти</a>
+                <a href="/register" class="btn-register">Регистрация</a>
+            }
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+    private bool isAuthenticated = false;
+    private int balance = 0;
+    private string userName = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        isAuthenticated = await Auth.CheckAuth();
+        if (isAuthenticated)
+        {
+            await LoadUserData();
+        }
+    }
+
+    private async Task LoadUserData()
+    {
+        var profile = await Api.GetProfile();
+        if (profile != null)
+        {
+            // Предполагаем, что profile имеет свойства BalanceMinutes и FullName
+            // Вам может понадобиться привести тип или создать DTO
+            balance = profile.BalanceMinutes;
+            userName = profile.FullName;
+        }
+    }
+
+    private async Task Logout()
+    {
+        await Auth.Logout();
+        Navigation.NavigateTo("/", true);
+    }
+}

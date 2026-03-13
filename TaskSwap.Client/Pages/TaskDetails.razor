@@ -1,0 +1,155 @@
+﻿@page "/task/{id:int}"
+@using TaskSwap.Shared.DTOs
+@using TaskSwap.Client.Services
+@inject ApiService Api
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>@(task?.Title ?? "Задача") - TaskSwap</PageTitle>
+
+@if (loading)
+{
+    <div class="loading">Загрузка...</div>
+}
+else if (task == null)
+{
+    <div class="error-container">
+        <h2>Задача не найдена</h2>
+        <a href="/" class="btn-primary">Вернуться на главную</a>
+    </div>
+}
+else
+{
+    <div class="task-detail-container">
+        <div class="task-main">
+            <div class="task-header-detail">
+                <span class="badge-large @GetCategoryClass(task.CategoryName)">@task.CategoryName</span>
+                <span class="status-badge status-@task.Status">@GetStatusName(task.Status)</span>
+            </div>
+
+            <h1>@task.Title</h1>
+
+            <div class="task-meta">
+                <div class="meta-item">
+                    <i class="fas fa-user"></i>
+                    <span>Автор: <strong>@task.CreatorName</strong> ⭐ @task.CreatorRating.ToString("F1")</span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-clock"></i>
+                    <span>Оценка: <strong>@task.EstimatedMinutes минут</strong></span>
+                </div>
+                <div class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    <span>Создано: @task.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+            </div>
+
+            <div class="task-description">
+                <h3>Описание</h3>
+                <p>@task.Description</p>
+            </div>
+
+            @if (task.Status == "Open" && isAuthenticated && task.CreatorId != currentUserId)
+            {
+                <button class="btn-primary btn-large" @onclick="BookTask" disabled="@booking">
+                    <i class="fas fa-hands-helping"></i>
+                    @(booking ? "Бронирование..." : $"Помочь за {task.EstimatedMinutes} мин")
+                </button>
+            }
+            else if (task.Status != "Open")
+            {
+                <button class="btn-disabled btn-large" disabled>Задача уже занята</button>
+            }
+        </div>
+
+        <div class="task-sidebar">
+            @if (!string.IsNullOrEmpty(task.HelperName))
+            {
+                <div class="helper-info">
+                    <h4>Помощник</h4>
+                    <div class="user-mini">
+                        <div class="avatar-large">@(task.HelperName?.FirstOrDefault() ?? '?')</div>
+                        <div>
+                            <div class="name">@task.HelperName</div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (task.Session != null)
+            {
+                <div class="session-info">
+                    <h4>Сессия</h4>
+                    <p>Статус: <strong>@task.Session.Status</strong></p>
+                    <p>Комната: <code>@task.Session.RoomId</code></p>
+
+                    @if (task.Session.Status == "Active" || task.Session.Status == "Scheduled")
+                    {
+                        <a href="/session/@task.Session.Id" class="btn-primary">
+                            <i class="fas fa-video"></i> Войти в комнату
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private TaskDetailDto? task;
+    private bool loading = true;
+    private bool booking = false;
+    private bool isAuthenticated = false;
+    private int? currentUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTask();
+        isAuthenticated = await Auth.CheckAuth();
+        // Здесь нужно получить текущий userId
+    }
+
+    private async Task LoadTask()
+    {
+        loading = true;
+        task = await Api.GetTask(Id);
+        loading = false;
+    }
+
+    private async Task BookTask()
+    {
+        booking = true;
+        var result = await Api.BookTask(Id);
+        if (result != null)
+        {
+            await LoadTask();
+        }
+        booking = false;
+    }
+
+    private string GetCategoryClass(string categoryName)
+    {
+        return categoryName.ToLower() switch
+        {
+            "техника" => "tech",
+            "обучение" => "education",
+            "животные" => "pet",
+            "дизайн" => "design",
+            "переводы" => "translation",
+            _ => "other"
+        };
+    }
+
+    private string GetStatusName(string status)
+    {
+        return status switch
+        {
+            "Open" => "Открыта",
+            "InProgress" => "В работе",
+            "Completed" => "Завершена",
+            _ => "Отменена"
+        };
+    }
+}

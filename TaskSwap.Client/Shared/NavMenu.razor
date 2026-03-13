@@ -1,0 +1,47 @@
+﻿@using TaskSwap.Client.Services
+@inject AuthService Auth
+
+<div class="nav-menu">
+    <div class="nav-brand">
+        <i class="fas fa-clock"></i>
+        <span>TaskSwap</span>
+    </div>
+
+    <nav class="nav-links">
+        <a href="/" class="nav-link @GetActiveClass("/")">
+            <i class="fas fa-list"></i> Лента задач
+        </a>
+
+        @if (isAuthenticated)
+        {
+            <a href="/createtask" class="nav-link @GetActiveClass("/createtask")">
+                <i class="fas fa-plus-circle"></i> Создать
+            </a>
+
+            <a href="/mytasks" class="nav-link @GetActiveClass("/mytasks")">
+                <i class="fas fa-tasks"></i> Мои задачи
+            </a>
+
+            <a href="/profile" class="nav-link @GetActiveClass("/profile")">
+                <i class="fas fa-user"></i> Профиль
+            </a>
+        }
+    </nav>
+</div>
+
+@code {
+    private bool isAuthenticated = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        isAuthenticated = await Auth.CheckAuth();
+    }
+
+    private string GetActiveClass(string href)
+    {
+        return NavigationManager.Uri.EndsWith(href) ? "active" : "";
+    }
+
+    [Inject] private NavigationManager NavigationManager { get; set; } = null!;
+    [Inject] private ApiService Api { get; set; } = null!;
+}

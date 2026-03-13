@@ -1,0 +1,108 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@page "/createtask"
+@using TaskSwap.Shared.DTOs
+@using TaskSwap.Shared.Models
+@using TaskSwap.Client.Services
+@inject ApiService Api
+@inject AuthService Auth
+@inject NavigationManager Navigation
+@attribute [Authorize]
+
+<PageTitle>Создать задачу - TaskSwap</PageTitle>
+
+<div class="form-container">
+    <h2>Создать запрос на помощь</h2>
+
+    @if (balance.HasValue)
+    {
+        <div class="balance-alert">
+            <i class="fas fa-info-circle"></i>
+            Ваш баланс: <strong>@balance минут</strong>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <EditForm Model="@taskModel" OnValidSubmit="@HandleCreateTask">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="text-danger" />
+
+        <div class="form-group">
+            <label for="title">Название</label>
+            <InputText id="title" class="form-control" @bind-Value="taskModel.Title" maxlength="200" />
+            <ValidationMessage For="@(() => taskModel.Title)" />
+        </div>
+
+        <div class="form-group">
+            <label for="category">Категория</label>
+            <InputSelect id="category" class="form-control" @bind-Value="taskModel.Category">
+                @foreach (var cat in categories)
+                {
+                    <option value="@cat.Key">@cat.Value</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="form-group">
+            <label for="minutes">Время (минут)</label>
+            <InputNumber id="minutes" class="form-control" @bind-Value="taskModel.EstimatedMinutes" min="5" max="180" />
+            <ValidationMessage For="@(() => taskModel.EstimatedMinutes)" />
+            <small>Минимум 5, максимум 180 минут. Списывается с баланса.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Описание</label>
+            <InputTextArea id="description" class="form-control" @bind-Value="taskModel.Description" rows="6" maxlength="2000" />
+            <ValidationMessage For="@(() => taskModel.Description)" />
+        </div>
+
+        <button type="submit" class="btn-primary btn-large" disabled="@loading">
+            @(loading ? "Создание..." : "Создать задачу")
+        </button>
+        <a href="/" class="btn-link">Отмена</a>
+    </EditForm>
+</div>
+
+@code {
+    private CreateTaskDto taskModel = new() { EstimatedMinutes = 30 };
+    private int? balance;
+    private string error = "";
+    private bool loading = false;
+
+    private Dictionary<TaskCategory, string> categories = new()
+    {
+        { TaskCategory.Tech, "Техника" },
+        { TaskCategory.Education, "Обучение" },
+        { TaskCategory.Pet, "Животные" },
+        { TaskCategory.Design, "Дизайн" },
+        { TaskCategory.Translation, "Переводы" },
+        { TaskCategory.Other, "Другое" }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        balance = await Api.GetBalance();
+    }
+
+    private async Task HandleCreateTask()
+    {
+        loading = true;
+        error = "";
+
+        var result = await Api.CreateTask(taskModel);
+        if (result != null)
+        {
+            Navigation.NavigateTo($"/task/{result.Id}");
+        }
+        else
+        {
+            error = "Ошибка при создании задачи. Проверьте баланс.";
+        }
+
+        loading = false;
+    }
+}
