@@ -1,4 +1,6 @@
-﻿@using Microsoft.AspNetCore.Authorization
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Authorization
+@using TaskSwap.Shared.DTOs
 @using TaskSwap.Client.Services
 @attribute [Authorize]
 @inject AuthService Auth
@@ -53,10 +55,9 @@
     private async Task LoadUserData()
     {
         var profile = await Api.GetProfile();
+
         if (profile != null)
         {
-            // Предполагаем, что profile имеет свойства BalanceMinutes и FullName
-            // Вам может понадобиться привести тип или создать DTO
             balance = profile.BalanceMinutes;
             userName = profile.FullName;
         }

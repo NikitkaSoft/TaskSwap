@@ -23,7 +23,7 @@ else
     <div class="tasks-container">
         @foreach (var task in tasks)
         {
-            <div class="task-card" @onclick="() => Navigation.NavigateTo($"/task/{task.Id}")">
+            <div class="task-card" @onclick='() => Navigation.NavigateTo("/task/" + task.Id)'>
                 <div class="task-header">
                     <span class="badge @GetCategoryClass(task.CategoryName)">@task.CategoryName</span>
                     <span class="status-badge-small status-@task.Status">@GetStatusName(task.Status)</span>

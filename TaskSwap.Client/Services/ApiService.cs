@@ -54,8 +54,8 @@ public class ApiService
         await _http.GetFromJsonAsync<List<TaskDto>>("api/tasks/my") ?? new();
 
     // Profile
-    public async Task<object?> GetProfile() =>
-        await _http.GetFromJsonAsync<object>("api/profile");
+    public async Task<ProfileDto?> GetProfile() =>
+    await _http.GetFromJsonAsync<ProfileDto>("api/profile");
 
     public async Task<int?> GetBalance() =>
         await _http.GetFromJsonAsync<int>("api/profile/balance");
